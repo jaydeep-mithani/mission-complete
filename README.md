@@ -18,7 +18,7 @@ Most game trackers feel like admin: a list you mean to update. Mission Complete 
 1. **Acquire.** Search for any game and add it on the platform you own it on, or mark it as a target for your wishlist.
 2. **Play.** That's the mission.
 3. **Debrief.** Log your progress, hours and status in a few taps. The form shows what the debrief will pay before you file it.
-4. **Get rewarded.** Finishing a game, levelling up or earning an achievement gets the full reveal. Then the app suggests what to play next.
+4. **Get rewarded.** Finishing a game, levelling up or earning an achievement gets the full reveal. HQ then suggests what to play next.
 
 <table>
 <tr>
@@ -60,28 +60,28 @@ Also in the app:
 | Tooling   | pnpm workspaces, Turborepo, ESLint, Prettier, Vitest, GitHub Actions                     |
 
 ```mermaid
-flowchart LR
+flowchart TB
+  core[["packages/core: rules engine"]]
   browser["Browser: React app"]
   subgraph cloudflare["Cloudflare Worker"]
     assets["Static files"]
     api["Hono API"]
     alarm["Email alarm"]
   end
-  core[["packages/core: rules engine"]]
-  neon[("Neon Postgres")]
   igdb["IGDB API"]
+  neon[("Neon Postgres")]
   gmail["Gmail"]
 
-  browser -- "pages and assets" --> assets
-  browser -- "/api/*" --> api
-  api --> neon
-  api --> igdb
-  api -- "sign-in codes" --> gmail
-  api -- "when the next email is due" --> alarm
-  alarm --> neon
-  alarm -- "alerts, reminders, recaps" --> gmail
-  core -. "decides rewards" .-> api
   core -. "previews rewards" .-> browser
+  core -. "decides rewards" .-> api
+  browser -- "pages" --> assets
+  browser -- "/api/*" --> api
+  api -- "next email due" --> alarm
+  api --> igdb
+  api --> neon
+  api -- "sign-in codes" --> gmail
+  alarm --> neon
+  alarm -- "alerts, recaps" --> gmail
 ```
 
 - **One Worker serves the web app and the API.** They share an address, so there's no CORS, and session cookies just work.
@@ -379,7 +379,7 @@ mission-complete/
 
 ## Decisions worth a look
 
-**XP is a ledger, not a counter.** Every award is its own row, and a player's total can always be added up again from them. Each change locks the player's row first, so a double tap or two open tabs can't be paid twice. Removing a game takes back exactly what it paid.
+**XP is a ledger, not a counter.** Every award is its own row, and a player's total can always be added up again from them. Each change locks the player's row first, so a double tap or two open tabs can't be paid twice. Removing a game takes back the XP it paid.
 
 **Codes instead of passwords.** Hashing a password safely is slow on purpose. It took about 75 ms of CPU here, and Cloudflare's free plan stops a request at 10 ms. So people sign up and sign in with a 6-digit code sent by email. The code also proves the address is real, and there's no password to leak, forget or reset.
 
@@ -391,21 +391,21 @@ mission-complete/
 
 **The crash that reloading couldn't fix.** Browsers keep game data for up to an hour, which makes pages quick. When the shape of that data changed during development, new code read an old copy and crashed, and every reload read the same copy again. Now each build of the app asks for data under its own address, so it never gets an older build's answers.
 
-**Real Postgres, with nothing to set up.** Production runs on Neon. Local development and the tests run PGlite, which is Postgres compiled to WebAssembly, with the same migrations. The API tests cover real locking and constraints, and `pnpm install && pnpm dev` starts everything.
+**Real Postgres, with nothing to set up.** Production runs on Neon. Local development and the tests run PGlite, which is Postgres compiled to WebAssembly, with the same migrations. So the API tests run against the real thing instead of a mock, and `pnpm install && pnpm dev` starts the whole app.
 
 ## Quality
 
-- **618 automated tests** cover the rules engine, the API on real Postgres with real sign-in, and the web app's logic.
+- **618 automated tests** cover the rules engine, the API on real Postgres, and the web app's logic.
 - **Checks run on every pull request:** linting, formatting, type checks, all the tests and a full build.
 - **Merging to main deploys it.** GitHub Actions runs the checks again, applies any new migrations, then puts the new version live. A failed check stops the deploy.
 - **Accessibility is tested too.** The tests work out the contrast of text and shapes in both themes, and fail below WCAG AA. The app also respects reduced-motion settings.
-- **Security is built in.** A strict Content-Security-Policy, hashed sign-in codes, encrypted provider tokens, and a list of signed-in browsers that players can sign out.
+- **Security is built in.** A Content-Security-Policy that blocks inline scripts, hashed sign-in codes, encrypted provider tokens, and a list of signed-in browsers that players can sign out.
 
 ## What's next
 
 - **An Android app** built with Expo, on the same rules engine
 - **Allies:** find friends by their `@handle` and see their stats
-- **Steam import**
+- **Steam import,** to bring in a PC library in one go
 - **A redesigned game page,** with more room and a clearer layout
 
 ## About the code
