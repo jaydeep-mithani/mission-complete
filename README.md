@@ -1,0 +1,419 @@
+<p align="center"><img src="images/logo.svg" width="72" alt=""></p>
+
+<h1 align="center">Mission Complete</h1>
+
+<p align="center">Track the games you own. Get XP, ranks and achievements for playing them.</p>
+
+<p align="center"><a href="https://app.missioncomplete.workers.dev"><b>Open the live app</b></a><br>No sign-up needed: select <b>Continue as guest</b>.</p>
+
+<p align="center">
+<picture><source media="(prefers-color-scheme: light)" srcset="images/hq-light.webp"><img src="images/hq-dark.webp" width="69.4%" alt="HQ, the home page: a rank and XP bar, the games being played as cover cards, and the next achievements."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="images/reward-still.webp"><source media="(prefers-color-scheme: light)" srcset="images/reward-light.webp"><img src="images/reward-dark.webp" width="28.8%" alt="The reward screen after finishing a game: XP lines add up, the level bar fills, confetti falls for a promotion to Major, and two achievements flip in."></picture>
+</p>
+
+Most game trackers feel like admin: a list you mean to update. Mission Complete makes updating it the fun part. This repository shows what the app does, how it's built and why. **The source code is private.** [Ask to see it](#about-the-code).
+
+## How it works
+
+1. **Acquire.** Search for any game and add it on the platform you own it on, or mark it as a target for your wishlist.
+2. **Play.** That's the mission.
+3. **Debrief.** Log your progress, hours and status in a few taps. The form shows what the debrief will pay before you file it.
+4. **Get rewarded.** Finishing a game, levelling up or earning an achievement gets the full reveal. Then the app suggests what to play next.
+
+<table>
+<tr>
+<td width="50%"><img src="images/hangar.webp" alt="The Hangar page with finished games as cover cards."><br><b>Hangar.</b> Your games as cards. Finished ones get a gold edge, and platinum ones a foil shine.</td>
+<td width="50%"><img src="images/acquire.webp" alt="The Acquire page with a search box and carousels of games."><br><b>Acquire.</b> What's popular, new and coming up, or search every game on IGDB.</td>
+</tr>
+<tr>
+<td width="50%"><img src="images/record.webp" alt="The service record with charts of playtime, collection and weekly XP."><br><b>Service record.</b> Playtime, finish rate and 12 weeks of XP. Every chart has a table view.</td>
+<td width="50%"><img src="images/recap-email.webp" alt="A weekly recap email with XP, debriefs and the games finished."><br><b>Emails you choose.</b> Release alerts, reminders and recaps, each on its own schedule.</td>
+</tr>
+</table>
+
+Also in the app:
+
+- **Fair XP.** Editing the same game back and forth never pays twice.
+- **56 achievements** in 9 categories, and 9 ranks from Recruit to Legend.
+- **Games with no ending**, like Rocket League, pay ribbons for hours played instead of for finishing.
+- **A skull on games that have shut down,** and laurels that count the awards a game has won.
+- **Guests first.** Start without an account. Create one later with an emailed code, Google, Discord or Twitch, and keep everything you logged.
+- **Light and dark themes,** following your device or your own choice.
+
+<p align="center">
+<img src="images/phone-hq.webp" width="24%" alt="HQ on a phone.">
+<img src="images/phone-hangar.webp" width="24%" alt="The Hangar on a phone.">
+<img src="images/phone-acquire.webp" width="24%" alt="Acquire on a phone, in the light theme.">
+<img src="images/phone-record.webp" width="24%" alt="The service record on a phone, in the light theme.">
+</p>
+
+## How it's built
+
+| Layer     | Choice                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------- |
+| Web       | React 19, TypeScript, Vite, TanStack Router and Query, Tailwind CSS 4, Motion            |
+| API       | Hono on Cloudflare Workers, with Zod validation                                          |
+| Database  | Neon Postgres with Drizzle ORM, and PGlite (Postgres in WebAssembly) locally             |
+| Accounts  | Better Auth: guests, emailed codes, Google, Discord and Twitch                           |
+| Emails    | A Durable Object's alarm, which wakes when the next email is due                         |
+| Game data | IGDB                                                                                     |
+| Tooling   | pnpm workspaces, Turborepo, ESLint, Prettier, Vitest, GitHub Actions                     |
+
+```mermaid
+flowchart LR
+  browser["Browser: React app"]
+  subgraph cloudflare["Cloudflare Worker"]
+    assets["Static files"]
+    api["Hono API"]
+    alarm["Email alarm"]
+  end
+  core[["packages/core: rules engine"]]
+  neon[("Neon Postgres")]
+  igdb["IGDB API"]
+  gmail["Gmail"]
+
+  browser -- "pages and assets" --> assets
+  browser -- "/api/*" --> api
+  api --> neon
+  api --> igdb
+  api -- "sign-in codes" --> gmail
+  api -- "when the next email is due" --> alarm
+  alarm --> neon
+  alarm -- "alerts, reminders, recaps" --> gmail
+  core -. "decides rewards" .-> api
+  core -. "previews rewards" .-> browser
+```
+
+- **One Worker serves the web app and the API.** They share an address, so there's no CORS, and session cookies just work.
+- **The rules engine runs on both sides.** The API decides what a debrief pays. The web app runs the same code to preview it.
+- **The API runs beside the database.** Pages come from the Cloudflare location nearest each player. API requests run next to Postgres, so a player far away waits for one long trip per request, not one per query.
+
+### Project structure
+
+```text
+mission-complete/
+├─ apps/
+│  ├─ api/                  Hono API on Cloudflare Workers
+│  │  ├─ src/
+│  │  │  ├─ worker.ts       Entry point on Cloudflare
+│  │  │  ├─ dev-server.ts   The same API on Node, for local development
+│  │  │  ├─ app.ts          Routes, limits, headers and errors
+│  │  │  ├─ auth.ts         Guests, emailed codes and sign-in providers
+│  │  │  ├─ routes/         Missions, catalog, account, emails, photos
+│  │  │  ├─ services/       Missions, rewards, stats, profiles, devices
+│  │  │  ├─ catalog/        IGDB client and its rules, and an offline sample
+│  │  │  ├─ notifications/  Which emails are due, what they say, and sending them
+│  │  │  ├─ email/          Email layout and the mail service
+│  │  │  └─ db/             Database schema and connections
+│  │  ├─ drizzle/           Migrations
+│  │  └─ test/              API tests, on real Postgres
+│  └─ web/                  React app
+│     ├─ src/
+│     │  ├─ pages/          HQ, Hangar, Acquire, Record, Settings and more
+│     │  ├─ components/     Cards, sheets, charts, forms and settings
+│     │  ├─ rewards/        The reward screen, toasts and confetti
+│     │  └─ lib/            API client, queries, themes, sounds, dates
+│     ├─ public/            Security headers, manifest, theme script
+│     └─ test/
+├─ packages/
+│  └─ core/                 Rules engine and API contracts, shared by both apps
+├─ docs/                    Game design and the decision log
+└─ .github/                 Checks and deploys
+```
+
+<details>
+<summary>Every file (229, as of 24 December 2026)</summary>
+
+```text
+├─ .github/
+│  ├─ workflows/
+│  │  └─ ci.yml
+│  └─ dependabot.yml
+├─ apps/
+│  ├─ api/
+│  │  ├─ drizzle/
+│  │  │  ├─ meta/ (9 generated files)
+│  │  │  ├─ 0000_init.sql
+│  │  │  ├─ 0001_endless_and_releases.sql
+│  │  │  ├─ 0002_accounts.sql
+│  │  │  ├─ 0003_shut_down_games.sql
+│  │  │  ├─ 0004_handles.sql
+│  │  │  ├─ 0005_settings.sql
+│  │  │  ├─ 0006_awards.sql
+│  │  │  └─ 0007_email_notifications.sql
+│  │  ├─ src/
+│  │  │  ├─ catalog/
+│  │  │  │  ├─ igdb-common.ts
+│  │  │  │  ├─ igdb-intel.ts
+│  │  │  │  ├─ igdb.ts
+│  │  │  │  ├─ provider.ts
+│  │  │  │  └─ sample.ts
+│  │  │  ├─ db/
+│  │  │  │  ├─ index.ts
+│  │  │  │  ├─ local.ts
+│  │  │  │  └─ schema.ts
+│  │  │  ├─ email/
+│  │  │  │  ├─ console.ts
+│  │  │  │  ├─ gmail.ts
+│  │  │  │  ├─ layout.ts
+│  │  │  │  ├─ mailer.ts
+│  │  │  │  ├─ subject.ts
+│  │  │  │  └─ templates.ts
+│  │  │  ├─ notifications/
+│  │  │  │  ├─ clock.ts
+│  │  │  │  ├─ content.ts
+│  │  │  │  ├─ due.ts
+│  │  │  │  ├─ links.ts
+│  │  │  │  ├─ send.ts
+│  │  │  │  ├─ settings.ts
+│  │  │  │  ├─ upkeep.ts
+│  │  │  │  └─ wording.ts
+│  │  │  ├─ routes/
+│  │  │  │  ├─ avatars.ts
+│  │  │  │  ├─ catalog.ts
+│  │  │  │  ├─ email.ts
+│  │  │  │  └─ me.ts
+│  │  │  ├─ services/
+│  │  │  │  ├─ avatars.ts
+│  │  │  │  ├─ devices.ts
+│  │  │  │  ├─ games.ts
+│  │  │  │  ├─ missions.ts
+│  │  │  │  ├─ players.ts
+│  │  │  │  ├─ profile.ts
+│  │  │  │  ├─ rewards.ts
+│  │  │  │  └─ stats.ts
+│  │  │  ├─ app.ts
+│  │  │  ├─ auth.ts
+│  │  │  ├─ cloudflare.d.ts
+│  │  │  ├─ context.ts
+│  │  │  ├─ dev-server.ts
+│  │  │  ├─ errors.ts
+│  │  │  ├─ handles.ts
+│  │  │  ├─ hash.ts
+│  │  │  ├─ sessions.ts
+│  │  │  ├─ validation.ts
+│  │  │  └─ worker.ts
+│  │  ├─ test/
+│  │  │  ├─ api.test.ts
+│  │  │  ├─ auth.test.ts
+│  │  │  ├─ discord.ts
+│  │  │  ├─ email-sign-in.test.ts
+│  │  │  ├─ emails.test.ts
+│  │  │  ├─ helpers.ts
+│  │  │  ├─ igdb.test.ts
+│  │  │  ├─ notifications.test.ts
+│  │  │  └─ settings.test.ts
+│  │  ├─ .dev.vars.example
+│  │  ├─ .env.example
+│  │  ├─ drizzle.config.ts
+│  │  ├─ package.json
+│  │  ├─ tsconfig.json
+│  │  ├─ vitest.config.ts
+│  │  └─ wrangler.jsonc
+│  └─ web/
+│     ├─ public/
+│     │  ├─ _headers
+│     │  ├─ favicon.svg
+│     │  ├─ manifest.webmanifest
+│     │  └─ theme.js
+│     ├─ src/
+│     │  ├─ components/
+│     │  │  ├─ settings/
+│     │  │  │  ├─ AppearanceSettings.tsx
+│     │  │  │  ├─ DeviceSettings.tsx
+│     │  │  │  ├─ EmailSettings.tsx
+│     │  │  │  ├─ NotificationSettings.tsx
+│     │  │  │  ├─ PhotoSheet.tsx
+│     │  │  │  ├─ ProfileSettings.tsx
+│     │  │  │  ├─ SettingRow.tsx
+│     │  │  │  └─ SignInMethods.tsx
+│     │  │  ├─ AccountMenu.tsx
+│     │  │  ├─ AcquireFlow.tsx
+│     │  │  ├─ AcquireSheet.tsx
+│     │  │  ├─ AppShell.tsx
+│     │  │  ├─ Avatar.tsx
+│     │  │  ├─ badges.tsx
+│     │  │  ├─ Carousel.tsx
+│     │  │  ├─ CatalogCard.tsx
+│     │  │  ├─ charts.tsx
+│     │  │  ├─ Collapsible.tsx
+│     │  │  ├─ DebriefSheet.tsx
+│     │  │  ├─ DeleteZone.tsx
+│     │  │  ├─ EmailCode.tsx
+│     │  │  ├─ EmailSignIn.tsx
+│     │  │  ├─ fields.tsx
+│     │  │  ├─ GameCover.tsx
+│     │  │  ├─ GameIntel.tsx
+│     │  │  ├─ GameSheetHeader.tsx
+│     │  │  ├─ HoloCard.tsx
+│     │  │  ├─ icons.tsx
+│     │  │  ├─ insignia.tsx
+│     │  │  ├─ IntelDrop.tsx
+│     │  │  ├─ MissionCard.tsx
+│     │  │  ├─ NameFields.tsx
+│     │  │  ├─ NextAchievements.tsx
+│     │  │  ├─ RecordDashboard.tsx
+│     │  │  ├─ ReminderField.tsx
+│     │  │  ├─ Sheet.tsx
+│     │  │  ├─ SignIn.tsx
+│     │  │  ├─ SignInAgain.tsx
+│     │  │  ├─ ui.tsx
+│     │  │  ├─ XpBar.tsx
+│     │  │  └─ XpPreview.tsx
+│     │  ├─ lib/
+│     │  │  ├─ api.ts
+│     │  │  ├─ auth.ts
+│     │  │  ├─ celebrate.ts
+│     │  │  ├─ dashboard.ts
+│     │  │  ├─ discover.ts
+│     │  │  ├─ format.ts
+│     │  │  ├─ intel-drop.ts
+│     │  │  ├─ photo.ts
+│     │  │  ├─ progress.ts
+│     │  │  ├─ queries.ts
+│     │  │  ├─ reminders.ts
+│     │  │  ├─ schedule.ts
+│     │  │  ├─ sound.ts
+│     │  │  ├─ stored-choice.ts
+│     │  │  ├─ suggest.ts
+│     │  │  ├─ summaries.ts
+│     │  │  ├─ theme.ts
+│     │  │  ├─ time-zones.ts
+│     │  │  ├─ turnstile.ts
+│     │  │  └─ use-debounced-value.ts
+│     │  ├─ pages/
+│     │  │  ├─ AcquirePage.tsx
+│     │  │  ├─ ErrorPage.tsx
+│     │  │  ├─ HangarPage.tsx
+│     │  │  ├─ HqPage.tsx
+│     │  │  ├─ NotFoundPage.tsx
+│     │  │  ├─ PrivacyPage.tsx
+│     │  │  ├─ RecordPage.tsx
+│     │  │  ├─ SettingsPage.tsx
+│     │  │  ├─ ShelfPage.tsx
+│     │  │  └─ UnsubscribePage.tsx
+│     │  ├─ rewards/
+│     │  │  ├─ Confetti.tsx
+│     │  │  ├─ RewardOverlay.tsx
+│     │  │  ├─ RewardsProvider.tsx
+│     │  │  └─ RewardToast.tsx
+│     │  ├─ main.tsx
+│     │  ├─ router.tsx
+│     │  ├─ styles.css
+│     │  └─ vite-env.d.ts
+│     ├─ test/
+│     │  ├─ api.test.ts
+│     │  ├─ auth.test.ts
+│     │  ├─ celebrate.test.ts
+│     │  ├─ dashboard.test.ts
+│     │  ├─ discover.test.ts
+│     │  ├─ format.test.ts
+│     │  ├─ intel-drop.test.ts
+│     │  ├─ photo.test.ts
+│     │  ├─ progress.test.ts
+│     │  ├─ reminders.test.ts
+│     │  ├─ schedule.test.ts
+│     │  ├─ suggest.test.ts
+│     │  ├─ summaries.test.ts
+│     │  ├─ theme.test.ts
+│     │  ├─ time-zones.test.ts
+│     │  └─ turnstile.test.ts
+│     ├─ index.html
+│     ├─ package.json
+│     ├─ tsconfig.json
+│     ├─ vite.config.ts
+│     └─ vitest.config.ts
+├─ docs/
+│  ├─ decisions.md
+│  └─ game-design.md
+├─ packages/
+│  └─ core/
+│     ├─ src/
+│     │  ├─ accounts.ts
+│     │  ├─ achievements.ts
+│     │  ├─ contracts.ts
+│     │  ├─ dates.ts
+│     │  ├─ emails.ts
+│     │  ├─ games.ts
+│     │  ├─ genres.ts
+│     │  ├─ index.ts
+│     │  ├─ intel.ts
+│     │  ├─ levels.ts
+│     │  ├─ missions.ts
+│     │  ├─ platforms.ts
+│     │  ├─ projection.ts
+│     │  ├─ schemas.ts
+│     │  ├─ text.ts
+│     │  └─ xp.ts
+│     ├─ test/
+│     │  ├─ accounts.test.ts
+│     │  ├─ achievements.test.ts
+│     │  ├─ dates.test.ts
+│     │  ├─ emails.test.ts
+│     │  ├─ games.test.ts
+│     │  ├─ genres.test.ts
+│     │  ├─ intel.test.ts
+│     │  ├─ levels.test.ts
+│     │  ├─ missions.test.ts
+│     │  ├─ platforms.test.ts
+│     │  └─ xp.test.ts
+│     ├─ package.json
+│     └─ tsconfig.json
+├─ .editorconfig
+├─ .gitattributes
+├─ .gitignore
+├─ .nvmrc
+├─ .prettierignore
+├─ .prettierrc.json
+├─ eslint.config.js
+├─ LICENSE
+├─ package.json
+├─ pnpm-lock.yaml
+├─ pnpm-workspace.yaml
+├─ README.md
+├─ tsconfig.base.json
+└─ turbo.json
+```
+
+</details>
+
+## Decisions worth a look
+
+**XP is a ledger, not a counter.** Every award is its own row, and a player's total can always be added up again from them. Each change locks the player's row first, so a double tap or two open tabs can't be paid twice. Removing a game takes back exactly what it paid.
+
+**Codes instead of passwords.** Hashing a password safely is slow on purpose. It took about 75 ms of CPU here, and Cloudflare's free plan stops a request at 10 ms. So people sign up and sign in with a 6-digit code sent by email. The code also proves the address is real, and there's no password to leak, forget or reset.
+
+**Emails on time, with nothing polling.** Checking for due emails every few minutes would keep the database awake all day. Instead, one Durable Object holds a single alarm, set for the next email anyone is due. It sends that one, sets itself for the next, and the database sleeps in between.
+
+**Working out which online games are dead.** The skull is for games nobody can play any more. IGDB marks a game offline even when only its multiplayer has closed, so the app works out whether the game needs its servers at all. Of the 2,066 games IGDB had marked offline in December 2026, 1,229 get the skull, and none of the most-rated campaign games do.
+
+**Photos shrink before they're sent.** Resizing a phone photo on the server would also blow the 10 ms limit. The browser crops it, shrinks it to 256 pixels and sends only that. The original stays on the device, along with anything saved in it, such as where it was taken.
+
+**The crash that reloading couldn't fix.** Browsers keep game data for up to an hour, which makes pages quick. When the shape of that data changed during development, new code read an old copy and crashed, and every reload read the same copy again. Now each build of the app asks for data under its own address, so it never gets an older build's answers.
+
+**Real Postgres, with nothing to set up.** Production runs on Neon. Local development and the tests run PGlite, which is Postgres compiled to WebAssembly, with the same migrations. The API tests cover real locking and constraints, and `pnpm install && pnpm dev` starts everything.
+
+## Quality
+
+- **618 automated tests** cover the rules engine, the API on real Postgres with real sign-in, and the web app's logic.
+- **Checks run on every pull request:** linting, formatting, type checks, all the tests and a full build.
+- **Merging to main deploys it.** GitHub Actions runs the checks again, applies any new migrations, then puts the new version live. A failed check stops the deploy.
+- **Accessibility is tested too.** The tests work out the contrast of text and shapes in both themes, and fail below WCAG AA. The app also respects reduced-motion settings.
+- **Security is built in.** A strict Content-Security-Policy, hashed sign-in codes, encrypted provider tokens, and a list of signed-in browsers that players can sign out.
+
+## What's next
+
+- **An Android app** built with Expo, on the same rules engine
+- **Allies:** find friends by their `@handle` and see their stats
+- **Steam import**
+- **A redesigned game page,** with more room and a clearer layout
+
+## About the code
+
+The source code is private. If you're hiring and would like to see it, [message me on LinkedIn](https://www.linkedin.com/in/jaydeepmithani) and I'll walk you through it. My other work is on [my portfolio](https://jaydeepmithani.vercel.app).
+
+Found a bug, or have a question about the app or your data? [Open an issue](https://github.com/jaydeep-mithani/mission-complete/issues).
+
+© 2026 Jaydeep Mithani. All rights reserved. The text and pictures here are for reading about the project, not for reuse. See [LICENSE](LICENSE).
+
+Game data and covers come from [IGDB](https://www.igdb.com), and belong to their owners. The player in the screenshots is made up.
