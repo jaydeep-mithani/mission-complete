@@ -29,6 +29,9 @@ Most game trackers feel like admin: a list you mean to update. Mission Complete 
 <td width="50%" valign="top"><img src="images/acquire.webp" alt="The Acquire page with a search box and carousels of games."><br><b>Acquire.</b> What's popular, new and coming up, or search every game on IGDB.</td>
 </tr>
 <tr>
+<td colspan="2"><picture><source media="(prefers-color-scheme: light)" srcset="images/ally-light.webp"><img src="images/ally-dark.webp" alt="An ally's page: two players on either side of a VS, each in front of the game they're playing, with their XP, finished games and hours compared below."></picture><br><b>Allies, side by side.</b> Find a friend by their <code>@handle</code>, or send them an invite link. Once they accept, you can compare your stats, achievements and games.</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><img src="images/record.webp" alt="The service record with charts of playtime, collection and weekly XP."><br><b>Service record.</b> Playtime, finish rate and 12 weeks of XP. Every chart has a table view.</td>
 <td width="50%" valign="top"><img src="images/recap-email.webp" alt="A weekly recap email with XP, debriefs and the games finished."><br><b>Emails you choose.</b> Release alerts, reminders and recaps, each on its own schedule.</td>
 </tr>
@@ -41,13 +44,14 @@ Also in the app:
 - **Games with no ending**, like Rocket League, pay ribbons for hours played instead of for finishing.
 - **A skull on games that have shut down,** and a plain "Cancelled" on ones that never came out.
 - **Laurels for awards.** They count what a game has won, and its page lists the wins show by show.
+- **Your record stays yours.** Until you accept someone as an ally, all they can see is your name and photo. Allies never see your notes, ratings or reminders, and you can stop anyone new from finding you.
 - **Guests first.** Start without an account. Create one later with an emailed code, Google, Discord or Twitch, and keep everything you logged.
 - **Light and dark themes,** following your device or your own choice.
 
 <p align="center">
 <img src="images/phone-hq.webp" width="23%" alt="HQ on a phone.">
 <img src="images/phone-game.webp" width="23%" alt="A game's page on a phone.">
-<img src="images/phone-acquire.webp" width="23%" alt="Acquire on a phone, in the light theme.">
+<img src="images/phone-ally.webp" width="23%" alt="An ally's page on a phone, in the light theme.">
 <img src="images/phone-record.webp" width="23%" alt="The service record on a phone, in the light theme.">
 </p>
 
@@ -103,8 +107,8 @@ mission-complete/
 │  │  │  ├─ dev-server.ts   The same API on Node, for local development
 │  │  │  ├─ app.ts          Routes, limits, headers and errors
 │  │  │  ├─ auth.ts         Guests, emailed codes and sign-in providers
-│  │  │  ├─ routes/         Missions, catalog, account, emails, photos
-│  │  │  ├─ services/       Missions, rewards, stats, profiles, devices
+│  │  │  ├─ routes/         Missions, catalog, allies, account, emails, photos
+│  │  │  ├─ services/       Missions, rewards, stats, allies, profiles, devices
 │  │  │  ├─ catalog/        IGDB client and its rules, and an offline sample
 │  │  │  ├─ notifications/  Which emails are due, what they say, and sending them
 │  │  │  ├─ email/          Email layout and the mail service
@@ -113,8 +117,8 @@ mission-complete/
 │  │  └─ test/              API tests, on real Postgres
 │  └─ web/                  React app
 │     ├─ src/
-│     │  ├─ pages/          HQ, Hangar, a game's page, Acquire, Record and more
-│     │  ├─ components/     Cards, sheets, charts, settings, and the game page's parts
+│     │  ├─ pages/          HQ, Hangar, a game's page, Acquire, Allies, Record and more
+│     │  ├─ components/     Cards, sheets, charts, settings, and parts for games and allies
 │     │  ├─ rewards/        The reward screen, toasts and confetti
 │     │  └─ lib/            API client, queries, themes, sounds, dates, logo checks
 │     ├─ public/            Security headers, manifest, theme script
@@ -126,7 +130,7 @@ mission-complete/
 ```
 
 <details>
-<summary>Every file (279, as of 25 December 2026)</summary>
+<summary>Every file (315, as of 25 December 2026)</summary>
 
 ```text
 ├─ .github/
@@ -136,7 +140,7 @@ mission-complete/
 ├─ apps/
 │  ├─ api/
 │  │  ├─ drizzle/
-│  │  │  ├─ meta/ (10 generated files)
+│  │  │  ├─ meta/ (12 generated files)
 │  │  │  ├─ 0000_init.sql
 │  │  │  ├─ 0001_endless_and_releases.sql
 │  │  │  ├─ 0002_accounts.sql
@@ -145,7 +149,9 @@ mission-complete/
 │  │  │  ├─ 0005_settings.sql
 │  │  │  ├─ 0006_awards.sql
 │  │  │  ├─ 0007_email_notifications.sql
-│  │  │  └─ 0008_debrief_hours.sql
+│  │  │  ├─ 0008_debrief_hours.sql
+│  │  │  ├─ 0009_allies.sql
+│  │  │  └─ 0010_declined_at.sql
 │  │  ├─ src/
 │  │  │  ├─ catalog/
 │  │  │  │  ├─ igdb-common.ts
@@ -175,11 +181,14 @@ mission-complete/
 │  │  │  │  ├─ upkeep.ts
 │  │  │  │  └─ wording.ts
 │  │  │  ├─ routes/
+│  │  │  │  ├─ allies.ts
 │  │  │  │  ├─ avatars.ts
 │  │  │  │  ├─ catalog.ts
 │  │  │  │  ├─ email.ts
 │  │  │  │  └─ me.ts
 │  │  │  ├─ services/
+│  │  │  │  ├─ alliances.ts
+│  │  │  │  ├─ ally-records.ts
 │  │  │  │  ├─ avatars.ts
 │  │  │  │  ├─ devices.ts
 │  │  │  │  ├─ games.ts
@@ -188,6 +197,7 @@ mission-complete/
 │  │  │  │  ├─ profile.ts
 │  │  │  │  ├─ rewards.ts
 │  │  │  │  └─ stats.ts
+│  │  │  ├─ allowance.ts
 │  │  │  ├─ app.ts
 │  │  │  ├─ auth.ts
 │  │  │  ├─ cloudflare.d.ts
@@ -197,9 +207,11 @@ mission-complete/
 │  │  │  ├─ handles.ts
 │  │  │  ├─ hash.ts
 │  │  │  ├─ sessions.ts
+│  │  │  ├─ signed-in.ts
 │  │  │  ├─ validation.ts
 │  │  │  └─ worker.ts
 │  │  ├─ test/
+│  │  │  ├─ allies.test.ts
 │  │  │  ├─ api.test.ts
 │  │  │  ├─ auth.test.ts
 │  │  │  ├─ discord.ts
@@ -225,6 +237,20 @@ mission-complete/
 │     │  └─ theme.js
 │     ├─ src/
 │     │  ├─ components/
+│     │  │  ├─ allies/
+│     │  │  │  ├─ AllyAchievements.tsx
+│     │  │  │  ├─ AllyActions.tsx
+│     │  │  │  ├─ AllyCard.tsx
+│     │  │  │  ├─ AllyGames.tsx
+│     │  │  │  ├─ AllyTabs.tsx
+│     │  │  │  ├─ FindPlayer.tsx
+│     │  │  │  ├─ GameArt.tsx
+│     │  │  │  ├─ Heading.tsx
+│     │  │  │  ├─ Invite.tsx
+│     │  │  │  ├─ SideBySide.tsx
+│     │  │  │  ├─ SignInForAllies.tsx
+│     │  │  │  ├─ Versus.tsx
+│     │  │  │  └─ Who.tsx
 │     │  │  ├─ game/
 │     │  │  │  ├─ ArtView.tsx
 │     │  │  │  ├─ Awards.tsx
@@ -240,6 +266,7 @@ mission-complete/
 │     │  │  │  ├─ ProgressTrail.tsx
 │     │  │  │  └─ Section.tsx
 │     │  │  ├─ settings/
+│     │  │  │  ├─ AllySettings.tsx
 │     │  │  │  ├─ AppearanceSettings.tsx
 │     │  │  │  ├─ DeviceSettings.tsx
 │     │  │  │  ├─ EmailSettings.tsx
@@ -274,6 +301,7 @@ mission-complete/
 │     │  │  ├─ MissionSheet.tsx
 │     │  │  ├─ NameFields.tsx
 │     │  │  ├─ NextAchievements.tsx
+│     │  │  ├─ Notices.tsx
 │     │  │  ├─ RecordDashboard.tsx
 │     │  │  ├─ ReminderField.tsx
 │     │  │  ├─ Sheet.tsx
@@ -283,10 +311,13 @@ mission-complete/
 │     │  │  ├─ ui.tsx
 │     │  │  └─ XpBar.tsx
 │     │  ├─ lib/
+│     │  │  ├─ allies.ts
 │     │  │  ├─ api.ts
 │     │  │  ├─ art.ts
 │     │  │  ├─ auth.ts
+│     │  │  ├─ batch.ts
 │     │  │  ├─ celebrate.ts
+│     │  │  ├─ clipboard.ts
 │     │  │  ├─ copies.ts
 │     │  │  ├─ dashboard.ts
 │     │  │  ├─ discover.ts
@@ -318,9 +349,12 @@ mission-complete/
 │     │  │  ├─ use-address-text.ts
 │     │  │  ├─ use-debounced-value.ts
 │     │  │  ├─ use-modal.ts
+│     │  │  ├─ use-tab-column.ts
 │     │  │  └─ use-width.ts
 │     │  ├─ pages/
 │     │  │  ├─ AcquirePage.tsx
+│     │  │  ├─ AlliesPage.tsx
+│     │  │  ├─ AllyPage.tsx
 │     │  │  ├─ ErrorPage.tsx
 │     │  │  ├─ GamePage.tsx
 │     │  │  ├─ HangarPage.tsx
@@ -342,9 +376,11 @@ mission-complete/
 │     │  └─ vite-env.d.ts
 │     ├─ test/
 │     │  ├─ addresses.test.ts
+│     │  ├─ allies.test.ts
 │     │  ├─ api.test.ts
 │     │  ├─ art.test.ts
 │     │  ├─ auth.test.ts
+│     │  ├─ batch.test.ts
 │     │  ├─ celebrate.test.ts
 │     │  ├─ dashboard.test.ts
 │     │  ├─ discover.test.ts
@@ -394,6 +430,7 @@ mission-complete/
 │     │  ├─ links.ts
 │     │  ├─ missions.ts
 │     │  ├─ platforms.ts
+│     │  ├─ playtime.ts
 │     │  ├─ projection.ts
 │     │  ├─ schemas.ts
 │     │  ├─ text.ts
@@ -410,6 +447,8 @@ mission-complete/
 │     │  ├─ levels.test.ts
 │     │  ├─ missions.test.ts
 │     │  ├─ platforms.test.ts
+│     │  ├─ playtime.test.ts
+│     │  ├─ schemas.test.ts
 │     │  └─ xp.test.ts
 │     ├─ package.json
 │     └─ tsconfig.json
@@ -445,6 +484,8 @@ mission-complete/
 
 **Trailers that wait to be asked.** Putting YouTube's player on a page loads its scripts for everyone who opens it, whether or not they press play. Here, a trailer is one of the game's own pictures with a play button on it, and the player is added when that's pressed. YouTube never hears about people who don't watch.
 
+**Allies only see what's on the list.** A player's data has things in it that aren't for anyone else, like notes, reminders and an email address. So everything an ally gets comes from one file, which names each field it sends. Anything new stays private until it's added there. Photos are covered too. The address of a Discord or Twitch photo can say who its owner is there, so the app fetches the photo itself and passes on only the picture.
+
 **Photos shrink before they're sent.** Resizing a phone photo on the server would also blow the 10 ms limit. The browser crops it, shrinks it to 256 pixels and sends only that. The original stays on the device, along with anything saved in it, such as where it was taken.
 
 **The crash that reloading couldn't fix.** Browsers keep game data for up to an hour, which makes pages quick. When the shape of that data changed during development, new code read an old copy and crashed, and every reload read the same copy again. Now each build of the app asks for data under its own address, so it never gets an older build's answers.
@@ -453,7 +494,7 @@ mission-complete/
 
 ## Quality
 
-- **765 automated tests** cover the rules engine, the API on real Postgres, and the web app's logic.
+- **824 automated tests** cover the rules engine, the API on real Postgres, and the web app's logic.
 - **Checks run on every pull request:** linting, formatting, type checks, all the tests and a full build.
 - **Merging to main deploys it.** GitHub Actions runs the checks again, applies any new migrations, then puts the new version live. A failed check stops the deploy.
 - **Accessibility is tested too.** The tests work out the contrast of text and shapes in both themes, and fail below WCAG AA. The app also respects reduced-motion settings.
@@ -462,7 +503,6 @@ mission-complete/
 ## What's next
 
 - **An Android app** built with Expo, on the same rules engine
-- **Allies:** find friends by their `@handle` and see their stats
 - **Steam import,** to bring in a PC library in one go
 
 ## About the code
@@ -473,4 +513,4 @@ Found a bug, or have a question about the app or your data? [Open an issue](http
 
 © 2026 Jaydeep Mithani. All rights reserved. The text and pictures here are for reading about the project, not for reuse. See [LICENSE](LICENSE).
 
-Game data, covers and art come from [IGDB](https://www.igdb.com), and belong to their owners. The player in the screenshots is made up.
+Game data, covers and art come from [IGDB](https://www.igdb.com), and belong to their owners. The players in the screenshots are made up.
