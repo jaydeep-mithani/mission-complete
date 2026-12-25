@@ -17,17 +17,20 @@ Most game trackers feel like admin: a list you mean to update. Mission Complete 
 
 1. **Acquire.** Search for any game and add it on the platform you own it on, or mark it as a target for your wishlist.
 2. **Play.** That's the mission.
-3. **Debrief.** Log your progress, hours and status in a few taps. The form shows what the debrief will pay before you file it.
+3. **Debrief.** Log your progress, your hours and a note in a few taps. The form shows what the debrief will pay before you file it.
 4. **Get rewarded.** Finishing a game, levelling up or earning an achievement gets the full reveal. HQ then suggests what to play next.
 
 <table>
 <tr>
-<td width="50%"><img src="images/hangar.webp" alt="The Hangar page with finished games as cover cards."><br><b>Hangar.</b> Your games as cards. Finished ones get a gold edge, and platinum ones a foil shine.</td>
-<td width="50%"><img src="images/acquire.webp" alt="The Acquire page with a search box and carousels of games."><br><b>Acquire.</b> What's popular, new and coming up, or search every game on IGDB.</td>
+<td colspan="2"><picture><source media="(prefers-color-scheme: light)" srcset="images/game-light.webp"><img src="images/game-dark.webp" alt="Elden Ring's page: its art and logo, a progress line at 45% with a stop for each debrief, and the note from last time."></picture><br><b>A page for every game.</b> Its art, your progress with a stop for each debrief, and the note you left yourself last time. Trailers, awards and how long it takes to finish are there too.</td>
 </tr>
 <tr>
-<td width="50%"><img src="images/record.webp" alt="The service record with charts of playtime, collection and weekly XP."><br><b>Service record.</b> Playtime, finish rate and 12 weeks of XP. Every chart has a table view.</td>
-<td width="50%"><img src="images/recap-email.webp" alt="A weekly recap email with XP, debriefs and the games finished."><br><b>Emails you choose.</b> Release alerts, reminders and recaps, each on its own schedule.</td>
+<td width="50%" valign="top"><img src="images/hangar.webp" alt="The Hangar page with finished games as cover cards."><br><b>Hangar.</b> Your games as cards. Finished ones get a gold edge, and platinum ones a foil shine.</td>
+<td width="50%" valign="top"><img src="images/acquire.webp" alt="The Acquire page with a search box and carousels of games."><br><b>Acquire.</b> What's popular, new and coming up, or search every game on IGDB.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="images/record.webp" alt="The service record with charts of playtime, collection and weekly XP."><br><b>Service record.</b> Playtime, finish rate and 12 weeks of XP. Every chart has a table view.</td>
+<td width="50%" valign="top"><img src="images/recap-email.webp" alt="A weekly recap email with XP, debriefs and the games finished."><br><b>Emails you choose.</b> Release alerts, reminders and recaps, each on its own schedule.</td>
 </tr>
 </table>
 
@@ -36,15 +39,16 @@ Also in the app:
 - **Fair XP.** Editing the same game back and forth never pays twice.
 - **56 achievements** in 9 categories, and 9 ranks from Recruit to Legend.
 - **Games with no ending**, like Rocket League, pay ribbons for hours played instead of for finishing.
-- **A skull on games that have shut down,** and laurels that count the awards a game has won.
+- **A skull on games that have shut down,** and a plain "Cancelled" on ones that never came out.
+- **Laurels for awards.** They count what a game has won, and its page lists the wins show by show.
 - **Guests first.** Start without an account. Create one later with an emailed code, Google, Discord or Twitch, and keep everything you logged.
 - **Light and dark themes,** following your device or your own choice.
 
 <p align="center">
-<img src="images/phone-hq.webp" width="24%" alt="HQ on a phone.">
-<img src="images/phone-hangar.webp" width="24%" alt="The Hangar on a phone.">
-<img src="images/phone-acquire.webp" width="24%" alt="Acquire on a phone, in the light theme.">
-<img src="images/phone-record.webp" width="24%" alt="The service record on a phone, in the light theme.">
+<img src="images/phone-hq.webp" width="23%" alt="HQ on a phone.">
+<img src="images/phone-game.webp" width="23%" alt="A game's page on a phone.">
+<img src="images/phone-acquire.webp" width="23%" alt="Acquire on a phone, in the light theme.">
+<img src="images/phone-record.webp" width="23%" alt="The service record on a phone, in the light theme.">
 </p>
 
 ## How it's built
@@ -109,10 +113,10 @@ mission-complete/
 │  │  └─ test/              API tests, on real Postgres
 │  └─ web/                  React app
 │     ├─ src/
-│     │  ├─ pages/          HQ, Hangar, Acquire, Record, Settings and more
-│     │  ├─ components/     Cards, sheets, charts, forms and settings
+│     │  ├─ pages/          HQ, Hangar, a game's page, Acquire, Record and more
+│     │  ├─ components/     Cards, sheets, charts, settings, and the game page's parts
 │     │  ├─ rewards/        The reward screen, toasts and confetti
-│     │  └─ lib/            API client, queries, themes, sounds, dates
+│     │  └─ lib/            API client, queries, themes, sounds, dates, logo checks
 │     ├─ public/            Security headers, manifest, theme script
 │     └─ test/
 ├─ packages/
@@ -122,7 +126,7 @@ mission-complete/
 ```
 
 <details>
-<summary>Every file (229, as of 24 December 2026)</summary>
+<summary>Every file (279, as of 25 December 2026)</summary>
 
 ```text
 ├─ .github/
@@ -132,7 +136,7 @@ mission-complete/
 ├─ apps/
 │  ├─ api/
 │  │  ├─ drizzle/
-│  │  │  ├─ meta/ (9 generated files)
+│  │  │  ├─ meta/ (10 generated files)
 │  │  │  ├─ 0000_init.sql
 │  │  │  ├─ 0001_endless_and_releases.sql
 │  │  │  ├─ 0002_accounts.sql
@@ -140,11 +144,13 @@ mission-complete/
 │  │  │  ├─ 0004_handles.sql
 │  │  │  ├─ 0005_settings.sql
 │  │  │  ├─ 0006_awards.sql
-│  │  │  └─ 0007_email_notifications.sql
+│  │  │  ├─ 0007_email_notifications.sql
+│  │  │  └─ 0008_debrief_hours.sql
 │  │  ├─ src/
 │  │  │  ├─ catalog/
 │  │  │  │  ├─ igdb-common.ts
 │  │  │  │  ├─ igdb-intel.ts
+│  │  │  │  ├─ igdb-media.ts
 │  │  │  │  ├─ igdb.ts
 │  │  │  │  ├─ provider.ts
 │  │  │  │  └─ sample.ts
@@ -200,6 +206,7 @@ mission-complete/
 │  │  │  ├─ email-sign-in.test.ts
 │  │  │  ├─ emails.test.ts
 │  │  │  ├─ helpers.ts
+│  │  │  ├─ igdb-media.test.ts
 │  │  │  ├─ igdb.test.ts
 │  │  │  ├─ notifications.test.ts
 │  │  │  └─ settings.test.ts
@@ -218,6 +225,20 @@ mission-complete/
 │     │  └─ theme.js
 │     ├─ src/
 │     │  ├─ components/
+│     │  │  ├─ game/
+│     │  │  │  ├─ ArtView.tsx
+│     │  │  │  ├─ Awards.tsx
+│     │  │  │  ├─ Details.tsx
+│     │  │  │  ├─ GameHero.tsx
+│     │  │  │  ├─ GameTabs.tsx
+│     │  │  │  ├─ HoursLine.tsx
+│     │  │  │  ├─ Media.tsx
+│     │  │  │  ├─ MediaViewer.tsx
+│     │  │  │  ├─ MissionLog.tsx
+│     │  │  │  ├─ MissionPanel.tsx
+│     │  │  │  ├─ Overview.tsx
+│     │  │  │  ├─ ProgressTrail.tsx
+│     │  │  │  └─ Section.tsx
 │     │  │  ├─ settings/
 │     │  │  │  ├─ AppearanceSettings.tsx
 │     │  │  │  ├─ DeviceSettings.tsx
@@ -239,39 +260,53 @@ mission-complete/
 │     │  │  ├─ Collapsible.tsx
 │     │  │  ├─ DebriefSheet.tsx
 │     │  │  ├─ DeleteZone.tsx
+│     │  │  ├─ EditMissionSheet.tsx
 │     │  │  ├─ EmailCode.tsx
 │     │  │  ├─ EmailSignIn.tsx
 │     │  │  ├─ fields.tsx
 │     │  │  ├─ GameCover.tsx
-│     │  │  ├─ GameIntel.tsx
-│     │  │  ├─ GameSheetHeader.tsx
+│     │  │  ├─ GameLink.tsx
 │     │  │  ├─ HoloCard.tsx
 │     │  │  ├─ icons.tsx
 │     │  │  ├─ insignia.tsx
 │     │  │  ├─ IntelDrop.tsx
 │     │  │  ├─ MissionCard.tsx
+│     │  │  ├─ MissionSheet.tsx
 │     │  │  ├─ NameFields.tsx
 │     │  │  ├─ NextAchievements.tsx
 │     │  │  ├─ RecordDashboard.tsx
 │     │  │  ├─ ReminderField.tsx
 │     │  │  ├─ Sheet.tsx
+│     │  │  ├─ ShutDownNote.tsx
 │     │  │  ├─ SignIn.tsx
 │     │  │  ├─ SignInAgain.tsx
 │     │  │  ├─ ui.tsx
-│     │  │  ├─ XpBar.tsx
-│     │  │  └─ XpPreview.tsx
+│     │  │  └─ XpBar.tsx
 │     │  ├─ lib/
 │     │  │  ├─ api.ts
+│     │  │  ├─ art.ts
 │     │  │  ├─ auth.ts
 │     │  │  ├─ celebrate.ts
+│     │  │  ├─ copies.ts
 │     │  │  ├─ dashboard.ts
 │     │  │  ├─ discover.ts
 │     │  │  ├─ format.ts
+│     │  │  ├─ game-facts.ts
+│     │  │  ├─ hours.ts
 │     │  │  ├─ intel-drop.ts
+│     │  │  ├─ labels.ts
+│     │  │  ├─ logo.ts
+│     │  │  ├─ media.ts
+│     │  │  ├─ mission-facts.ts
+│     │  │  ├─ motion.ts
+│     │  │  ├─ next-step.ts
+│     │  │  ├─ page-title.ts
 │     │  │  ├─ photo.ts
+│     │  │  ├─ progress-line.ts
 │     │  │  ├─ progress.ts
 │     │  │  ├─ queries.ts
 │     │  │  ├─ reminders.ts
+│     │  │  ├─ rewards.ts
 │     │  │  ├─ schedule.ts
 │     │  │  ├─ sound.ts
 │     │  │  ├─ stored-choice.ts
@@ -280,10 +315,14 @@ mission-complete/
 │     │  │  ├─ theme.ts
 │     │  │  ├─ time-zones.ts
 │     │  │  ├─ turnstile.ts
-│     │  │  └─ use-debounced-value.ts
+│     │  │  ├─ use-address-text.ts
+│     │  │  ├─ use-debounced-value.ts
+│     │  │  ├─ use-modal.ts
+│     │  │  └─ use-width.ts
 │     │  ├─ pages/
 │     │  │  ├─ AcquirePage.tsx
 │     │  │  ├─ ErrorPage.tsx
+│     │  │  ├─ GamePage.tsx
 │     │  │  ├─ HangarPage.tsx
 │     │  │  ├─ HqPage.tsx
 │     │  │  ├─ NotFoundPage.tsx
@@ -302,16 +341,28 @@ mission-complete/
 │     │  ├─ styles.css
 │     │  └─ vite-env.d.ts
 │     ├─ test/
+│     │  ├─ addresses.test.ts
 │     │  ├─ api.test.ts
+│     │  ├─ art.test.ts
 │     │  ├─ auth.test.ts
 │     │  ├─ celebrate.test.ts
 │     │  ├─ dashboard.test.ts
 │     │  ├─ discover.test.ts
 │     │  ├─ format.test.ts
+│     │  ├─ game-facts.test.ts
+│     │  ├─ hours.test.ts
 │     │  ├─ intel-drop.test.ts
+│     │  ├─ labels.test.ts
+│     │  ├─ logo.test.ts
+│     │  ├─ media.test.ts
+│     │  ├─ mission-facts.test.ts
+│     │  ├─ missions.ts
+│     │  ├─ next-step.test.ts
 │     │  ├─ photo.test.ts
+│     │  ├─ progress-line.test.ts
 │     │  ├─ progress.test.ts
 │     │  ├─ reminders.test.ts
+│     │  ├─ rewards.test.ts
 │     │  ├─ schedule.test.ts
 │     │  ├─ suggest.test.ts
 │     │  ├─ summaries.test.ts
@@ -334,11 +385,13 @@ mission-complete/
 │     │  ├─ contracts.ts
 │     │  ├─ dates.ts
 │     │  ├─ emails.ts
+│     │  ├─ game-path.ts
 │     │  ├─ games.ts
 │     │  ├─ genres.ts
 │     │  ├─ index.ts
 │     │  ├─ intel.ts
 │     │  ├─ levels.ts
+│     │  ├─ links.ts
 │     │  ├─ missions.ts
 │     │  ├─ platforms.ts
 │     │  ├─ projection.ts
@@ -350,6 +403,7 @@ mission-complete/
 │     │  ├─ achievements.test.ts
 │     │  ├─ dates.test.ts
 │     │  ├─ emails.test.ts
+│     │  ├─ game-path.test.ts
 │     │  ├─ games.test.ts
 │     │  ├─ genres.test.ts
 │     │  ├─ intel.test.ts
@@ -387,6 +441,10 @@ mission-complete/
 
 **Working out which online games are dead.** The skull is for games nobody can play any more. IGDB marks a game offline even when only its multiplayer has closed, so the app works out whether the game needs its servers at all. Of the 2,066 games IGDB had marked offline in December 2026, 1,229 get the skull, and none of the most-rated campaign games do.
 
+**Art that suits any game.** A game's page opens on its art, and IGDB's is a mixed bag. It files logos and infographics as artwork too, and for 56 of the 500 most rated games the first picture was one of those. So the API goes by each picture's type and size instead. Logos have to be looked at, because some are dark lettering that vanishes on dark art. The browser draws each one small and uses the first that can be read, or the game's name if none can. Of 313 games with a logo, 293 kept one.
+
+**Trailers that wait to be asked.** Putting YouTube's player on a page loads its scripts for everyone who opens it, whether or not they press play. Here, a trailer is one of the game's own pictures with a play button on it, and the player is added when that's pressed. YouTube never hears about people who don't watch.
+
 **Photos shrink before they're sent.** Resizing a phone photo on the server would also blow the 10 ms limit. The browser crops it, shrinks it to 256 pixels and sends only that. The original stays on the device, along with anything saved in it, such as where it was taken.
 
 **The crash that reloading couldn't fix.** Browsers keep game data for up to an hour, which makes pages quick. When the shape of that data changed during development, new code read an old copy and crashed, and every reload read the same copy again. Now each build of the app asks for data under its own address, so it never gets an older build's answers.
@@ -395,7 +453,7 @@ mission-complete/
 
 ## Quality
 
-- **618 automated tests** cover the rules engine, the API on real Postgres, and the web app's logic.
+- **765 automated tests** cover the rules engine, the API on real Postgres, and the web app's logic.
 - **Checks run on every pull request:** linting, formatting, type checks, all the tests and a full build.
 - **Merging to main deploys it.** GitHub Actions runs the checks again, applies any new migrations, then puts the new version live. A failed check stops the deploy.
 - **Accessibility is tested too.** The tests work out the contrast of text and shapes in both themes, and fail below WCAG AA. The app also respects reduced-motion settings.
@@ -406,7 +464,6 @@ mission-complete/
 - **An Android app** built with Expo, on the same rules engine
 - **Allies:** find friends by their `@handle` and see their stats
 - **Steam import,** to bring in a PC library in one go
-- **A redesigned game page,** with more room and a clearer layout
 
 ## About the code
 
@@ -416,4 +473,4 @@ Found a bug, or have a question about the app or your data? [Open an issue](http
 
 © 2026 Jaydeep Mithani. All rights reserved. The text and pictures here are for reading about the project, not for reuse. See [LICENSE](LICENSE).
 
-Game data and covers come from [IGDB](https://www.igdb.com), and belong to their owners. The player in the screenshots is made up.
+Game data, covers and art come from [IGDB](https://www.igdb.com), and belong to their owners. The player in the screenshots is made up.
