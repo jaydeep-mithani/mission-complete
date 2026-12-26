@@ -15,14 +15,14 @@ Most game trackers feel like admin: a list you mean to update. Mission Complete 
 
 ## How it works
 
-1. **Acquire.** Search for any game and add it on the platform you own it on, or mark it as a target for your wishlist.
+1. **Acquire.** Search for any game and add it on the platform you own it on, or mark it as a target for your wishlist. You can also bring in your whole Steam library at once.
 2. **Play.** That's the mission.
 3. **Debrief.** Log your progress, your hours and a note in a few taps. The form shows what the debrief will pay before you file it.
 4. **Get rewarded.** Finishing a game, levelling up or earning an achievement gets the full reveal. HQ then suggests what to play next.
 
 <table>
 <tr>
-<td colspan="2"><picture><source media="(prefers-color-scheme: light)" srcset="images/game-light.webp"><img src="images/game-dark.webp" alt="Elden Ring's page: its art and logo, a progress line at 45% with a stop for each debrief, and the note from last time."></picture><br><b>A page for every game.</b> Its art, your progress with a stop for each debrief, and the note you left yourself last time. Trailers, awards and how long it takes to finish are there too.</td>
+<td colspan="2"><picture><source media="(prefers-color-scheme: light)" srcset="images/game-light.webp"><img src="images/game-dark.webp" alt="The page of Baldur's Gate III: its art and logo, copies on PC and PS5 that are linked, a progress line at 34% with a stop for each debrief, and the note from last time."></picture><br><b>A page for every game.</b> Its art, your progress with a stop for each debrief, and the note you left yourself last time. Trailers, awards and how long it takes to finish are there too.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="images/hangar.webp" alt="The Hangar page with finished games as cover cards."><br><b>Hangar.</b> Your games as cards. Finished ones get a gold edge, and platinum ones a foil shine.</td>
@@ -30,6 +30,10 @@ Most game trackers feel like admin: a list you mean to update. Mission Complete 
 </tr>
 <tr>
 <td colspan="2"><picture><source media="(prefers-color-scheme: light)" srcset="images/ally-light.webp"><img src="images/ally-dark.webp" alt="An ally's page: two players on either side of a VS, each in front of the game they're playing, with their XP, finished games and hours compared below."></picture><br><b>Allies, side by side.</b> Find a friend by their <code>@handle</code>, or send them an invite link. Once they accept, you can compare your stats, achievements and games.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="images/steam.webp" alt="The last step of a Steam import: the player's games with their hours, and the finished ones ticked."><br><b>Import from Steam.</b> Sign in on Steam's own site, pick the games to add and tick the ones you've finished. Your hours come along, and your wishlist becomes targets.</td>
+<td width="50%" valign="top"><img src="images/privacy.webp" alt="The settings for what allies see: a switch for each part of the page, with targets and hours played turned off."><br><b>You decide what allies see.</b> Switch off any part of your page, or hide a single game. A live preview shows what's left.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="images/record.webp" alt="The service record with charts of playtime, collection and weekly XP."><br><b>Service record.</b> Playtime, finish rate and 12 weeks of XP. Every chart has a table view.</td>
@@ -42,9 +46,10 @@ Also in the app:
 - **Fair XP.** Editing the same game back and forth never pays twice.
 - **56 achievements** in 9 categories, and 9 ranks from Recruit to Legend.
 - **Games with no ending**, like Rocket League, pay ribbons for hours played instead of for finishing.
+- **One card for each game,** even if you own it on two platforms. If both use the same save, link them, and a debrief on one counts for both.
 - **A skull on games that have shut down,** and a plain "Cancelled" on ones that never came out.
 - **Laurels for awards.** They count what a game has won, and its page lists the wins show by show.
-- **Your record stays yours.** Until you accept someone as an ally, all they can see is your name and photo. Allies never see your notes, ratings or reminders, and you can stop anyone new from finding you.
+- **Your record stays yours.** Until you accept someone as an ally, all they can see is your name and photo. Allies never see your notes, ratings or reminders. You can stop anyone new from finding you, or block a single player, who isn't told.
 - **Guests first.** Start without an account. Create one later with an emailed code, Google, Discord or Twitch, and keep everything you logged.
 - **Light and dark themes,** following your device or your own choice.
 
@@ -64,7 +69,7 @@ Also in the app:
 | Database  | Neon Postgres with Drizzle ORM, and PGlite (Postgres in WebAssembly) locally             |
 | Accounts  | Better Auth: guests, emailed codes, Google, Discord and Twitch                           |
 | Emails    | A Durable Object's alarm, which wakes when the next email is due                         |
-| Game data | IGDB                                                                                     |
+| Game data | IGDB, and Steam for importing a library                                                  |
 | Tooling   | pnpm workspaces, Turborepo, ESLint, Prettier, Vitest, GitHub Actions                     |
 
 ```mermaid
@@ -77,6 +82,7 @@ flowchart TB
     alarm["Email alarm"]
   end
   igdb["IGDB API"]
+  steam["Steam API"]
   neon[("Neon Postgres")]
   gmail["Gmail"]
 
@@ -86,6 +92,7 @@ flowchart TB
   browser -- "/api/*" --> api
   api -- "next email due" --> alarm
   api --> igdb
+  api --> steam
   api --> neon
   api -- "sign-in codes" --> gmail
   alarm --> neon
@@ -107,8 +114,9 @@ mission-complete/
 │  │  │  ├─ dev-server.ts   The same API on Node, for local development
 │  │  │  ├─ app.ts          Routes, limits, headers and errors
 │  │  │  ├─ auth.ts         Guests, emailed codes and sign-in providers
-│  │  │  ├─ routes/         Missions, catalog, allies, account, emails, photos
-│  │  │  ├─ services/       Missions, rewards, stats, allies, profiles, devices
+│  │  │  ├─ steam.ts        Signing in on Steam, and reading a library there
+│  │  │  ├─ routes/         Missions, catalog, allies, privacy, imports, account, emails, photos
+│  │  │  ├─ services/       Missions, rewards, stats, allies, privacy, imports, profiles, devices
 │  │  │  ├─ catalog/        IGDB client and its rules, and an offline sample
 │  │  │  ├─ notifications/  Which emails are due, what they say, and sending them
 │  │  │  ├─ email/          Email layout and the mail service
@@ -130,7 +138,7 @@ mission-complete/
 ```
 
 <details>
-<summary>Every file (315, as of 25 December 2026)</summary>
+<summary>Every file (366, as of 26 December 2026)</summary>
 
 ```text
 ├─ .github/
@@ -140,7 +148,7 @@ mission-complete/
 ├─ apps/
 │  ├─ api/
 │  │  ├─ drizzle/
-│  │  │  ├─ meta/ (12 generated files)
+│  │  │  ├─ meta/ (15 generated files)
 │  │  │  ├─ 0000_init.sql
 │  │  │  ├─ 0001_endless_and_releases.sql
 │  │  │  ├─ 0002_accounts.sql
@@ -151,7 +159,10 @@ mission-complete/
 │  │  │  ├─ 0007_email_notifications.sql
 │  │  │  ├─ 0008_debrief_hours.sql
 │  │  │  ├─ 0009_allies.sql
-│  │  │  └─ 0010_declined_at.sql
+│  │  │  ├─ 0010_declined_at.sql
+│  │  │  ├─ 0011_ally_privacy.sql
+│  │  │  ├─ 0012_finite_games.sql
+│  │  │  └─ 0013_linked_copies.sql
 │  │  ├─ src/
 │  │  │  ├─ catalog/
 │  │  │  │  ├─ igdb-common.ts
@@ -162,6 +173,7 @@ mission-complete/
 │  │  │  │  └─ sample.ts
 │  │  │  ├─ db/
 │  │  │  │  ├─ index.ts
+│  │  │  │  ├─ json.ts
 │  │  │  │  ├─ local.ts
 │  │  │  │  └─ schema.ts
 │  │  │  ├─ email/
@@ -174,6 +186,7 @@ mission-complete/
 │  │  │  ├─ notifications/
 │  │  │  │  ├─ clock.ts
 │  │  │  │  ├─ content.ts
+│  │  │  │  ├─ context.ts
 │  │  │  │  ├─ due.ts
 │  │  │  │  ├─ links.ts
 │  │  │  │  ├─ send.ts
@@ -185,18 +198,24 @@ mission-complete/
 │  │  │  │  ├─ avatars.ts
 │  │  │  │  ├─ catalog.ts
 │  │  │  │  ├─ email.ts
-│  │  │  │  └─ me.ts
+│  │  │  │  ├─ me.ts
+│  │  │  │  ├─ privacy.ts
+│  │  │  │  └─ steam.ts
 │  │  │  ├─ services/
 │  │  │  │  ├─ alliances.ts
 │  │  │  │  ├─ ally-records.ts
 │  │  │  │  ├─ avatars.ts
+│  │  │  │  ├─ blocks.ts
 │  │  │  │  ├─ devices.ts
 │  │  │  │  ├─ games.ts
+│  │  │  │  ├─ linked-copies.ts
 │  │  │  │  ├─ missions.ts
 │  │  │  │  ├─ players.ts
+│  │  │  │  ├─ privacy.ts
 │  │  │  │  ├─ profile.ts
 │  │  │  │  ├─ rewards.ts
-│  │  │  │  └─ stats.ts
+│  │  │  │  ├─ stats.ts
+│  │  │  │  └─ steam-import.ts
 │  │  │  ├─ allowance.ts
 │  │  │  ├─ app.ts
 │  │  │  ├─ auth.ts
@@ -208,6 +227,8 @@ mission-complete/
 │  │  │  ├─ hash.ts
 │  │  │  ├─ sessions.ts
 │  │  │  ├─ signed-in.ts
+│  │  │  ├─ signer.ts
+│  │  │  ├─ steam.ts
 │  │  │  ├─ validation.ts
 │  │  │  └─ worker.ts
 │  │  ├─ test/
@@ -220,8 +241,12 @@ mission-complete/
 │  │  │  ├─ helpers.ts
 │  │  │  ├─ igdb-media.test.ts
 │  │  │  ├─ igdb.test.ts
+│  │  │  ├─ linked-copies.test.ts
 │  │  │  ├─ notifications.test.ts
-│  │  │  └─ settings.test.ts
+│  │  │  ├─ players.ts
+│  │  │  ├─ privacy.test.ts
+│  │  │  ├─ settings.test.ts
+│  │  │  └─ steam.test.ts
 │  │  ├─ .dev.vars.example
 │  │  ├─ .env.example
 │  │  ├─ drizzle.config.ts
@@ -242,9 +267,11 @@ mission-complete/
 │     │  │  │  ├─ AllyActions.tsx
 │     │  │  │  ├─ AllyCard.tsx
 │     │  │  │  ├─ AllyGames.tsx
+│     │  │  │  ├─ AllyMenu.tsx
 │     │  │  │  ├─ AllyTabs.tsx
 │     │  │  │  ├─ FindPlayer.tsx
 │     │  │  │  ├─ GameArt.tsx
+│     │  │  │  ├─ HandleInput.tsx
 │     │  │  │  ├─ Heading.tsx
 │     │  │  │  ├─ Invite.tsx
 │     │  │  │  ├─ SideBySide.tsx
@@ -258,6 +285,7 @@ mission-complete/
 │     │  │  │  ├─ GameHero.tsx
 │     │  │  │  ├─ GameTabs.tsx
 │     │  │  │  ├─ HoursLine.tsx
+│     │  │  │  ├─ LinkSheet.tsx
 │     │  │  │  ├─ Media.tsx
 │     │  │  │  ├─ MediaViewer.tsx
 │     │  │  │  ├─ MissionLog.tsx
@@ -275,6 +303,19 @@ mission-complete/
 │     │  │  │  ├─ ProfileSettings.tsx
 │     │  │  │  ├─ SettingRow.tsx
 │     │  │  │  └─ SignInMethods.tsx
+│     │  │  ├─ steam/
+│     │  │  │  ├─ Choose.tsx
+│     │  │  │  ├─ Connect.tsx
+│     │  │  │  ├─ Done.tsx
+│     │  │  │  ├─ HoursHidden.tsx
+│     │  │  │  ├─ ImportLink.tsx
+│     │  │  │  ├─ KeptPrivate.tsx
+│     │  │  │  ├─ layout.tsx
+│     │  │  │  ├─ MakePublic.tsx
+│     │  │  │  ├─ Others.tsx
+│     │  │  │  ├─ PickGroups.tsx
+│     │  │  │  ├─ Standing.tsx
+│     │  │  │  └─ Working.tsx
 │     │  │  ├─ AccountMenu.tsx
 │     │  │  ├─ AcquireFlow.tsx
 │     │  │  ├─ AcquireSheet.tsx
@@ -297,6 +338,7 @@ mission-complete/
 │     │  │  ├─ icons.tsx
 │     │  │  ├─ insignia.tsx
 │     │  │  ├─ IntelDrop.tsx
+│     │  │  ├─ Medal.tsx
 │     │  │  ├─ MissionCard.tsx
 │     │  │  ├─ MissionSheet.tsx
 │     │  │  ├─ NameFields.tsx
@@ -305,6 +347,7 @@ mission-complete/
 │     │  │  ├─ RecordDashboard.tsx
 │     │  │  ├─ ReminderField.tsx
 │     │  │  ├─ Sheet.tsx
+│     │  │  ├─ ShowAll.tsx
 │     │  │  ├─ ShutDownNote.tsx
 │     │  │  ├─ SignIn.tsx
 │     │  │  ├─ SignInAgain.tsx
@@ -319,7 +362,6 @@ mission-complete/
 │     │  │  ├─ celebrate.ts
 │     │  │  ├─ clipboard.ts
 │     │  │  ├─ copies.ts
-│     │  │  ├─ dashboard.ts
 │     │  │  ├─ discover.ts
 │     │  │  ├─ format.ts
 │     │  │  ├─ game-facts.ts
@@ -340,6 +382,7 @@ mission-complete/
 │     │  │  ├─ rewards.ts
 │     │  │  ├─ schedule.ts
 │     │  │  ├─ sound.ts
+│     │  │  ├─ steam.ts
 │     │  │  ├─ stored-choice.ts
 │     │  │  ├─ suggest.ts
 │     │  │  ├─ summaries.ts
@@ -360,10 +403,12 @@ mission-complete/
 │     │  │  ├─ HangarPage.tsx
 │     │  │  ├─ HqPage.tsx
 │     │  │  ├─ NotFoundPage.tsx
+│     │  │  ├─ PreviewPage.tsx
 │     │  │  ├─ PrivacyPage.tsx
 │     │  │  ├─ RecordPage.tsx
 │     │  │  ├─ SettingsPage.tsx
 │     │  │  ├─ ShelfPage.tsx
+│     │  │  ├─ SteamImportPage.tsx
 │     │  │  └─ UnsubscribePage.tsx
 │     │  ├─ rewards/
 │     │  │  ├─ Confetti.tsx
@@ -382,7 +427,7 @@ mission-complete/
 │     │  ├─ auth.test.ts
 │     │  ├─ batch.test.ts
 │     │  ├─ celebrate.test.ts
-│     │  ├─ dashboard.test.ts
+│     │  ├─ copies.test.ts
 │     │  ├─ discover.test.ts
 │     │  ├─ format.test.ts
 │     │  ├─ game-facts.test.ts
@@ -400,6 +445,7 @@ mission-complete/
 │     │  ├─ reminders.test.ts
 │     │  ├─ rewards.test.ts
 │     │  ├─ schedule.test.ts
+│     │  ├─ steam.test.ts
 │     │  ├─ suggest.test.ts
 │     │  ├─ summaries.test.ts
 │     │  ├─ theme.test.ts
@@ -418,7 +464,10 @@ mission-complete/
 │     ├─ src/
 │     │  ├─ accounts.ts
 │     │  ├─ achievements.ts
+│     │  ├─ ally-page.ts
+│     │  ├─ collection.ts
 │     │  ├─ contracts.ts
+│     │  ├─ copies.ts
 │     │  ├─ dates.ts
 │     │  ├─ emails.ts
 │     │  ├─ game-path.ts
@@ -430,14 +479,20 @@ mission-complete/
 │     │  ├─ links.ts
 │     │  ├─ missions.ts
 │     │  ├─ platforms.ts
+│     │  ├─ player-colours.ts
 │     │  ├─ playtime.ts
 │     │  ├─ projection.ts
 │     │  ├─ schemas.ts
+│     │  ├─ steam.ts
 │     │  ├─ text.ts
 │     │  └─ xp.ts
 │     ├─ test/
 │     │  ├─ accounts.test.ts
 │     │  ├─ achievements.test.ts
+│     │  ├─ ally-missions.ts
+│     │  ├─ ally-page.test.ts
+│     │  ├─ collection.test.ts
+│     │  ├─ copies.test.ts
 │     │  ├─ dates.test.ts
 │     │  ├─ emails.test.ts
 │     │  ├─ game-path.test.ts
@@ -447,8 +502,10 @@ mission-complete/
 │     │  ├─ levels.test.ts
 │     │  ├─ missions.test.ts
 │     │  ├─ platforms.test.ts
+│     │  ├─ player-colours.test.ts
 │     │  ├─ playtime.test.ts
 │     │  ├─ schemas.test.ts
+│     │  ├─ steam.test.ts
 │     │  └─ xp.test.ts
 │     ├─ package.json
 │     └─ tsconfig.json
@@ -476,6 +533,8 @@ mission-complete/
 
 **Codes instead of passwords.** Hashing a password safely is slow on purpose. It took about 75 ms of CPU here, and Cloudflare's free plan stops a request at 10 ms. So people sign up and sign in with a 6-digit code sent by email. The code also proves the address is real, and there's no password to leak, forget or reset.
 
+**A Steam library, 10 ms at a time.** That limit applies to an import too, and a library can have thousands of games. So the API passes Steam's list on without reading it. The browser works out which games are new, looks them up 100 at a time and sends the chosen ones 50 at a time. Sending a part twice changes nothing, so an import that was cut off can carry on. Showing a big library had the same problem: listing 1,013 games took 21 ms, until Postgres started writing the JSON itself. Now it takes about 6. Of the 1,000 apps that most people own on Steam, 990 were found in December 2026, and most of the others are tools.
+
 **Emails on time, with nothing polling.** Checking for due emails every few minutes would keep the database awake all day. Instead, one Durable Object holds a single alarm, set for the next email anyone is due. It sends that one, sets itself for the next, and the database sleeps in between.
 
 **Working out which online games are dead.** The skull is for games nobody can play any more. IGDB marks a game offline even when only its multiplayer has closed, so the app works out whether the game needs its servers at all. Of the 2,066 games IGDB had marked offline in December 2026, 1,229 get the skull, and none of the most-rated campaign games do.
@@ -484,7 +543,7 @@ mission-complete/
 
 **Trailers that wait to be asked.** Putting YouTube's player on a page loads its scripts for everyone who opens it, whether or not they press play. Here, a trailer is one of the game's own pictures with a play button on it, and the player is added when that's pressed. YouTube never hears about people who don't watch.
 
-**Allies only see what's on the list.** A player's data has things in it that aren't for anyone else, like notes, reminders and an email address. So everything an ally gets comes from one file, which names each field it sends. Anything new stays private until it's added there. Photos are covered too. The address of a Discord or Twitch photo can say who its owner is there, so the app fetches the photo itself and passes on only the picture.
+**Allies only see what's on the list.** A player's data has things in it that aren't for anyone else, like notes, reminders and an email address. So everything an ally gets comes from one file, which names each field it sends. Anything new stays private until it's added there. What a player hides is left out in the same file, so it never leaves the server. A hidden game isn't in the number of games or hours they see either. Photos are covered too. The address of a Discord or Twitch photo can say who its owner is there, so the app fetches the photo itself and passes on only the picture.
 
 **Photos shrink before they're sent.** Resizing a phone photo on the server would also blow the 10 ms limit. The browser crops it, shrinks it to 256 pixels and sends only that. The original stays on the device, along with anything saved in it, such as where it was taken.
 
@@ -494,7 +553,7 @@ mission-complete/
 
 ## Quality
 
-- **824 automated tests** cover the rules engine, the API on real Postgres, and the web app's logic.
+- **1,033 automated tests** cover the rules engine, the API on real Postgres, and the web app's logic.
 - **Checks run on every pull request:** linting, formatting, type checks, all the tests and a full build.
 - **Merging to main deploys it.** GitHub Actions runs the checks again, applies any new migrations, then puts the new version live. A failed check stops the deploy.
 - **Accessibility is tested too.** The tests work out the contrast of text and shapes in both themes, and fail below WCAG AA. The app also respects reduced-motion settings.
@@ -502,8 +561,7 @@ mission-complete/
 
 ## What's next
 
-- **An Android app** built with Expo, on the same rules engine
-- **Steam import,** to bring in a PC library in one go
+An Android app, built with Expo on the same rules engine.
 
 ## About the code
 
