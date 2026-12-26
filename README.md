@@ -39,6 +39,9 @@ Most game trackers feel like admin: a list you mean to update. Mission Complete 
 <td width="50%" valign="top"><img src="images/record.webp" alt="The service record with charts of playtime, collection and weekly XP."><br><b>Service record.</b> Playtime, finish rate and 12 weeks of XP. Every chart has a table view.</td>
 <td width="50%" valign="top"><img src="images/recap-email.webp" alt="A weekly recap email with XP, debriefs and the games finished."><br><b>Emails you choose.</b> Release alerts, reminders and recaps, each on its own schedule.</td>
 </tr>
+<tr>
+<td colspan="2"><picture><source media="(prefers-reduced-motion: reduce)" srcset="images/looks-still.webp"><source media="(prefers-color-scheme: light)" srcset="images/looks-light.webp"><img src="images/looks-dark.webp" alt="Settings, while the look changes: the page turns violet and then orange, the cursor takes three shapes, and the menu in the header shows how each of its styles moves."></picture><br><b>Make it yours.</b> Pick an accent colour, a cursor and how the menu moves. Your account keeps them, so the app looks the same on every device you sign in on.</td>
+</tr>
 </table>
 
 Also in the app:
@@ -51,7 +54,7 @@ Also in the app:
 - **Laurels for awards.** They count what a game has won, and its page lists the wins show by show.
 - **Your record stays yours.** Until you accept someone as an ally, all they can see is your name and photo. Allies never see your notes, ratings or reminders. You can stop anyone new from finding you, or block a single player, who isn't told.
 - **Guests first.** Start without an account. Create one later with an emailed code, Google, Discord or Twitch, and keep everything you logged.
-- **Light and dark themes,** following your device or your own choice.
+- **Light and dark themes,** following your device or your own choice, with six accent colours in each.
 
 <p align="center">
 <img src="images/phone-hq.webp" width="23%" alt="HQ on a phone.">
@@ -128,7 +131,7 @@ mission-complete/
 │     │  ├─ pages/          HQ, Hangar, a game's page, Acquire, Allies, Record and more
 │     │  ├─ components/     Cards, sheets, charts, settings, and parts for games and allies
 │     │  ├─ rewards/        The reward screen, toasts and confetti
-│     │  └─ lib/            API client, queries, themes, sounds, dates, logo checks
+│     │  └─ lib/            API client, queries, looks, cursors, sounds, dates, logo checks
 │     ├─ public/            Security headers, manifest, theme script
 │     └─ test/
 ├─ packages/
@@ -138,7 +141,7 @@ mission-complete/
 ```
 
 <details>
-<summary>Every file (366, as of 26 December 2026)</summary>
+<summary>Every file (380, as of 26 December 2026)</summary>
 
 ```text
 ├─ .github/
@@ -148,7 +151,7 @@ mission-complete/
 ├─ apps/
 │  ├─ api/
 │  │  ├─ drizzle/
-│  │  │  ├─ meta/ (15 generated files)
+│  │  │  ├─ meta/ (16 generated files)
 │  │  │  ├─ 0000_init.sql
 │  │  │  ├─ 0001_endless_and_releases.sql
 │  │  │  ├─ 0002_accounts.sql
@@ -162,7 +165,8 @@ mission-complete/
 │  │  │  ├─ 0010_declined_at.sql
 │  │  │  ├─ 0011_ally_privacy.sql
 │  │  │  ├─ 0012_finite_games.sql
-│  │  │  └─ 0013_linked_copies.sql
+│  │  │  ├─ 0013_linked_copies.sql
+│  │  │  └─ 0014_looks.sql
 │  │  ├─ src/
 │  │  │  ├─ catalog/
 │  │  │  │  ├─ igdb-common.ts
@@ -326,6 +330,7 @@ mission-complete/
 │     │  │  ├─ CatalogCard.tsx
 │     │  │  ├─ charts.tsx
 │     │  │  ├─ Collapsible.tsx
+│     │  │  ├─ Cursor.tsx
 │     │  │  ├─ DebriefSheet.tsx
 │     │  │  ├─ DeleteZone.tsx
 │     │  │  ├─ EditMissionSheet.tsx
@@ -338,7 +343,9 @@ mission-complete/
 │     │  │  ├─ icons.tsx
 │     │  │  ├─ insignia.tsx
 │     │  │  ├─ IntelDrop.tsx
+│     │  │  ├─ MainMenu.tsx
 │     │  │  ├─ Medal.tsx
+│     │  │  ├─ MenuText.tsx
 │     │  │  ├─ MissionCard.tsx
 │     │  │  ├─ MissionSheet.tsx
 │     │  │  ├─ NameFields.tsx
@@ -362,13 +369,16 @@ mission-complete/
 │     │  │  ├─ celebrate.ts
 │     │  │  ├─ clipboard.ts
 │     │  │  ├─ copies.ts
+│     │  │  ├─ cursors.ts
 │     │  │  ├─ discover.ts
+│     │  │  ├─ follow-mouse.ts
 │     │  │  ├─ format.ts
 │     │  │  ├─ game-facts.ts
 │     │  │  ├─ hours.ts
 │     │  │  ├─ intel-drop.ts
 │     │  │  ├─ labels.ts
 │     │  │  ├─ logo.ts
+│     │  │  ├─ looks.ts
 │     │  │  ├─ media.ts
 │     │  │  ├─ mission-facts.ts
 │     │  │  ├─ motion.ts
@@ -381,16 +391,17 @@ mission-complete/
 │     │  │  ├─ reminders.ts
 │     │  │  ├─ rewards.ts
 │     │  │  ├─ schedule.ts
+│     │  │  ├─ scramble.ts
 │     │  │  ├─ sound.ts
 │     │  │  ├─ steam.ts
 │     │  │  ├─ stored-choice.ts
 │     │  │  ├─ suggest.ts
 │     │  │  ├─ summaries.ts
-│     │  │  ├─ theme.ts
 │     │  │  ├─ time-zones.ts
 │     │  │  ├─ turnstile.ts
 │     │  │  ├─ use-address-text.ts
 │     │  │  ├─ use-debounced-value.ts
+│     │  │  ├─ use-media.ts
 │     │  │  ├─ use-modal.ts
 │     │  │  ├─ use-tab-column.ts
 │     │  │  └─ use-width.ts
@@ -428,13 +439,16 @@ mission-complete/
 │     │  ├─ batch.test.ts
 │     │  ├─ celebrate.test.ts
 │     │  ├─ copies.test.ts
+│     │  ├─ cursors.test.ts
 │     │  ├─ discover.test.ts
+│     │  ├─ follow-mouse.test.ts
 │     │  ├─ format.test.ts
 │     │  ├─ game-facts.test.ts
 │     │  ├─ hours.test.ts
 │     │  ├─ intel-drop.test.ts
 │     │  ├─ labels.test.ts
 │     │  ├─ logo.test.ts
+│     │  ├─ looks.test.ts
 │     │  ├─ media.test.ts
 │     │  ├─ mission-facts.test.ts
 │     │  ├─ missions.ts
@@ -445,6 +459,7 @@ mission-complete/
 │     │  ├─ reminders.test.ts
 │     │  ├─ rewards.test.ts
 │     │  ├─ schedule.test.ts
+│     │  ├─ scramble.test.ts
 │     │  ├─ steam.test.ts
 │     │  ├─ suggest.test.ts
 │     │  ├─ summaries.test.ts
@@ -477,6 +492,7 @@ mission-complete/
 │     │  ├─ intel.ts
 │     │  ├─ levels.ts
 │     │  ├─ links.ts
+│     │  ├─ looks.ts
 │     │  ├─ missions.ts
 │     │  ├─ platforms.ts
 │     │  ├─ player-colours.ts
@@ -543,6 +559,8 @@ mission-complete/
 
 **Trailers that wait to be asked.** Putting YouTube's player on a page loads its scripts for everyone who opens it, whether or not they press play. Here, a trailer is one of the game's own pictures with a play button on it, and the player is added when that's pressed. YouTube never hears about people who don't watch.
 
+**A cursor that keeps up.** A custom cursor on the web is often an element that a script moves, and it falls behind whenever the page is busy. Here the pointer is an image, and the browser moves it like its own. A script only moves the brackets that close around what you point at, or the ring that follows. That takes about 0.1 ms a frame. On a device set to show less motion, the brackets appear in place instead.
+
 **Allies only see what's on the list.** A player's data has things in it that aren't for anyone else, like notes, reminders and an email address. So everything an ally gets comes from one file, which names each field it sends. Anything new stays private until it's added there. What a player hides is left out in the same file, so it never leaves the server. A hidden game isn't in the number of games or hours they see either. Photos are covered too. The address of a Discord or Twitch photo can say who its owner is there, so the app fetches the photo itself and passes on only the picture.
 
 **Photos shrink before they're sent.** Resizing a phone photo on the server would also blow the 10 ms limit. The browser crops it, shrinks it to 256 pixels and sends only that. The original stays on the device, along with anything saved in it, such as where it was taken.
@@ -553,10 +571,10 @@ mission-complete/
 
 ## Quality
 
-- **1,033 automated tests** cover the rules engine, the API on real Postgres, and the web app's logic.
+- **1,115 automated tests** cover the rules engine, the API on real Postgres, and the web app's logic.
 - **Checks run on every pull request:** linting, formatting, type checks, all the tests and a full build.
 - **Merging to main deploys it.** GitHub Actions runs the checks again, applies any new migrations, then puts the new version live. A failed check stops the deploy.
-- **Accessibility is tested too.** The tests work out the contrast of text and shapes in both themes, and fail below WCAG AA. The app also respects reduced-motion settings.
+- **Accessibility is tested too.** The tests work out the contrast of text and shapes in every accent colour, in both themes, and fail below WCAG AA. The app also respects reduced-motion settings.
 - **Security is built in.** A Content-Security-Policy that blocks inline scripts, hashed sign-in codes, encrypted provider tokens, and a list of signed-in browsers that players can sign out.
 
 ## What's next
